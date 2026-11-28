@@ -2193,7 +2193,7 @@ const BAREMES = {
        de la revalorisation du 1er janvier 2027. 12,31 × 1,016 = 12,507, soit 12,51 € (1 897,35 € pour
        35 h). Décret non publié au 11/11/2026 : montant à confirmer au Journal officiel. */
     smic: [ {du:1, horaire:12.02}, {du:6, horaire:12.31},
-            {du:12, horaire:12.51, statut:'annonce', note:"SMIC de décembre 2026 (12,51 €/h) : hausse de 1,6 % annoncée le 09/11/2026, décret à paraître au Journal officiel."} ],
+            {du:12, horaire:12.51, statut:'officiel', note:"SMIC de décembre 2026 (12,51 €/h) : décret n° 2026-1082 du 25/11/2026 (JO du 26/11/2026), minimum garanti 4,39 €."} ],
     // SMIC de la formule RGDU : valeur au 1er janvier, gelée toute l'année.
     smicRGDU: 12.02,
     rgdu: {tmin:0.0200, tdeltaLt50:0.3781, tdeltaGe50:0.3821, p:1.75},
@@ -2215,9 +2215,9 @@ const BAREMES = {
   },
   2027: {
     pmss: 4075, pass: 48900,
-    statuts: {pmss:'annonce', pass:'annonce'},
-    note: "PMSS et PASS 2027 communiqués par le BOSS le 16/10/2026, arrêté à paraître. "
-        + "SMIC : la hausse de 1,6 % au 01/12/2026 (12,51 €, annoncée le 09/11/2026, décret à paraître) anticipe celle du 1er janvier ; "
+    statuts: {pmss:'officiel', pass:'officiel'},
+    note: "PMSS et PASS 2027 : arrêté du 18/11/2026 (JO du 28/11/2026). "
+        + "SMIC : la hausse de 1,6 % au 01/12/2026 (12,51 €, décret n° 2026-1082 du 25/11/2026) anticipe celle du 1er janvier ; "
         + "ce SMIC vaut donc au 01/01/2027 et sert aussi, provisoirement, de SMIC de la formule RGDU.",
   },
 };
