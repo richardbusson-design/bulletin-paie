@@ -3572,7 +3572,7 @@ const NATURES_ABSENCE = [
    cat:"Rémunérée par l'employeur", maintien:1, tiers:false, carence:0, anciennete:0, cpAcquis:true,
    ref:'L2143-17 · L2315-10',
    note:"Les heures de délégation sont payées à l'échéance normale et présumées utilisées conformément au mandat : l'employeur ne peut ni les retenir, ni en subordonner le paiement à une justification préalable. Il ne peut les contester qu'après paiement, devant le juge."},
-  {id:'maladieMaintien', lib:"Maladie non professionnelle avec maintien de salaire",
+  {id:'maladieMaintien', lib:"Maladie non professionnelle avec maintien de salaire", libBulletin:"Maladie non professionnelle",
    cat:"Rémunérée par l'employeur", maintien:0.90, tiers:true, carence:7, anciennete:1, cpAcquis:'partiel',
    ref:'L1226-1 · D1226-1',
    note:"Maintien légal subordonné à un an d'ancienneté, à la notification sous 48 heures et à la prise en charge par la sécurité sociale : 90 % de la rémunération brute pendant 30 jours, puis deux tiers pendant 30 jours, durées allongées selon l'ancienneté. Délai de carence de 7 jours pour la maladie non professionnelle. Sans l'ancienneté requise et à défaut de convention collective plus favorable, l'absence n'est pas maintenue par l'employeur : seules les IJSS sont versées."},
@@ -3860,6 +3860,16 @@ function renderCore(){
   const congesNAcquis = mandatSansConges ? 0 : (cpAuto ? cpAcquisAuto : val('congesNAcquis'));
   const congesNPris = mandatSansConges ? 0 : val('congesNPris');
   if(cpAuto && !mandatSansConges){ document.getElementById('congesNAcquis').value = cpAcquisAuto.toFixed(1); }
+  /* Compteur imprimé au bas du bulletin (correction du 02/12/2026, cas NOVA BUREAU SERVICES) :
+     - droits N : la saisie manuelle (case « automatique » décochée) prime sur l'estimation en
+       mois entiers, qui comptait 15 j pour une sortie le 20/11 au lieu des 12,5 j arrêtés par le RH ;
+     - indemnité compensatrice de départ versée : les jours restants sont indemnisés (L3141-28),
+       le solde tombe donc à zéro et la ligne devient « Pris ou indemnisés ». */
+  const cpIccpVersee = !mandatSansConges && primeMontant(PRIMES_REF.find(p => p.id === 'iccp')) > 0;
+  const cpNAcquisAff = (!cpAuto && val('congesNAcquis') > 0) ? val('congesNAcquis') : cpAcquisEnCours;
+  const cpN1PrisAff = cpIccpVersee ? Math.max(congesN1Pris + val('cpJoursPrisMois'), congesN1Acquis) : congesN1Pris + val('cpJoursPrisMois');
+  const cpNPrisAff = cpIccpVersee ? Math.max(congesNPris, cpNAcquisAff) : congesNPris;
+  const cpLibPris = cpIccpVersee ? 'Pris ou indemnisés' : 'Pris';
   const mutMode = document.getElementById('mutMode').value;
   const mutSalRaw = val('mutSal'), mutPatRaw = val('mutPat');
   const exonerationAjustement = val('exonerationAjustement');
@@ -4919,9 +4929,9 @@ function renderCore(){
     (dureeCongeMaintenu && motifImprimable
       ? LIGNE(`${libelleMotif}${datesAbsence ? ' le ' + datesAbsence : ' le'}`,
               {baseSal:1, baseSalTxt:dureeCongeMaintenu, garder:true}) : '') +
-    (abs.montant>0 && !absenceIntegralementMaintenue ? LIGNE(`Absence ${(natureAbs.id!=='aucune' && motifImprimable)?'— '+natureAbs.lib+' ':''}(${abs.libelle})`, {deduire:abs.montant}) : '') +
+    (abs.montant>0 && !absenceIntegralementMaintenue ? LIGNE(`Absence ${(natureAbs.id!=='aucune' && motifImprimable)?'— '+(natureAbs.libBulletin||natureAbs.lib)+' ':''}(${abs.libelle})`, {deduire:abs.montant}) : '') +
     (partJourAccident>0 && !absenceIntegralementMaintenue ? LIGNE("Journée de l'accident — à la charge de l'employeur (L433-1 CSS)", {payer:partJourAccident}) : '') +
-    (maintienHorsJourAccident>0 && !absenceIntegralementMaintenue ? LIGNE(`Maintien de salaire — ${natureAbs.lib}${natureAbs.maintien<1?` (${(natureAbs.maintien*100).toFixed(0)} %)`:''}`, {payer:maintienHorsJourAccident}) : '') +
+    (maintienHorsJourAccident>0 && !absenceIntegralementMaintenue ? LIGNE(`Maintien de salaire — ${natureAbs.libBulletin||natureAbs.lib}${natureAbs.maintien<1?` (${(natureAbs.maintien*100).toFixed(0)} %)`:''}`, {payer:maintienHorsJourAccident}) : '') +
     (primeEff>0 ? LIGNE("Primes effectives (ajustées de l'absence)", {payer:primeEffAjustee}) : '') +
     (primeFixe>0 ? LIGNE("Primes non impactées par l'absence", {payer:primeFixe}) : '') +
     PRIMES_REF.filter(p=> p.soumis && primeMontant(p)>0).map(p=>{
@@ -5073,7 +5083,7 @@ function renderCore(){
         <thead><tr><th></th><th>Acquis</th><th>Pris</th><th>Solde</th></tr></thead>
         <tbody>
           <tr><td>Congés acquis — période close (N-1)</td><td>${congesN1Acquis.toFixed(1)}</td><td>${(congesN1Pris+cpJoursPris).toFixed(1)}</td><td>${(congesN1Acquis-congesN1Pris-cpJoursPris).toFixed(1)}</td></tr>
-          <tr><td>Congés en cours d'acquisition (N) — ${cpMoisEnCours} mois écoulé${cpMoisEnCours>1?'s':''} depuis le 1er juin</td><td>${cpAcquisEnCours.toFixed(1)}</td><td>${congesNPris.toFixed(1)}</td><td>${(cpAcquisEnCours-congesNPris).toFixed(1)}</td></tr>
+          <tr><td>Congés en cours d'acquisition (N) — ${cpMoisEnCours} mois écoulé${cpMoisEnCours>1?'s':''} depuis le 1er juin</td><td>${cpNAcquisAff.toFixed(1)}</td><td>${cpNPrisAff.toFixed(1)}</td><td>${(cpNAcquisAff-cpNPrisAff).toFixed(1)}</td></tr>
           ${cpDetailAcquisition ? `<tr class="memo-row audit-row"><td colspan="4" style="text-align:left">Période close : ${cpDetailAcquisition}. Période en cours : ${cpMoisEnCours} mois × 2,5 j = ${cpAcquisEnCours.toFixed(1)} j.</td></tr>` : ''}
         </tbody>
       </table>
@@ -5139,9 +5149,9 @@ function renderCore(){
     <table class="mod-conges" style="width:100%">
       <thead><tr><th></th><th>Congés N-1</th><th>Congés N</th><th></th><th></th><th></th><th></th></tr></thead>
       <tbody>
-        <tr><td>Acquis</td><td>${congesN1Acquis.toFixed(2).replace('.',',')}</td><td>${cpAcquisEnCours.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
-        <tr><td>Pris</td><td>${(congesN1Pris+cpJoursPris).toFixed(2).replace('.',',')}</td><td>${congesNPris.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
-        <tr><td>Solde</td><td>${(congesN1Acquis-congesN1Pris-cpJoursPris).toFixed(2).replace('.',',')}</td><td>${(cpAcquisEnCours-congesNPris).toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Acquis</td><td>${congesN1Acquis.toFixed(2).replace('.',',')}</td><td>${cpNAcquisAff.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>${cpLibPris}</td><td>${cpN1PrisAff.toFixed(2).replace('.',',')}</td><td>${cpNPrisAff.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Solde</td><td>${(congesN1Acquis-cpN1PrisAff).toFixed(2).replace('.',',')}</td><td>${(cpNAcquisAff-cpNPrisAff).toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
       </tbody>
     </table>
     <p class="mod-mention">Dans votre intérêt, et pour vous aider à faire valoir vos droits, conservez ce bulletin de paie sans limitation de durée.<br>Informations complémentaires : www.service-public.fr</p>
@@ -5255,9 +5265,9 @@ function renderCore(){
     <table class="mod-conges" style="width:100%">
       <thead><tr><th></th><th>Congés N-1</th><th>Congés N</th><th></th><th></th><th></th><th></th></tr></thead>
       <tbody>
-        <tr><td>Acquis</td><td>${congesN1Acquis.toFixed(2).replace('.',',')}</td><td>${cpAcquisEnCours.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
-        <tr><td>Pris</td><td>${(congesN1Pris+cpJoursPris).toFixed(2).replace('.',',')}</td><td>${congesNPris.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
-        <tr><td>Solde</td><td>${(congesN1Acquis-congesN1Pris-cpJoursPris).toFixed(2).replace('.',',')}</td><td>${(cpAcquisEnCours-congesNPris).toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Acquis</td><td>${congesN1Acquis.toFixed(2).replace('.',',')}</td><td>${cpNAcquisAff.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>${cpLibPris}</td><td>${cpN1PrisAff.toFixed(2).replace('.',',')}</td><td>${cpNPrisAff.toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Solde</td><td>${(congesN1Acquis-cpN1PrisAff).toFixed(2).replace('.',',')}</td><td>${(cpNAcquisAff-cpNPrisAff).toFixed(2).replace('.',',')}</td><td></td><td></td><td></td><td></td></tr>
       </tbody>
     </table>
     <p class="mod-mention">Dans votre intérêt, et pour vous aider à faire valoir vos droits, conservez ce bulletin de paie sans limitation de durée.<br>Informations complémentaires : www.service-public.fr — présentation de l'arrêté du 25 février 2016 modifié (art. 1, rédaction du 31 janvier 2023), obligatoire à compter du 1er janvier 2027.</p>
